@@ -124,6 +124,7 @@ for expected in \
     'TG_HOST=0.0.0.0' \
     'TG_PORT=3443' \
     'TG_SECRET=0123456789abcdef0123456789abcdef' \
+    'TG_REDACT_SECRETS=true' \
     'TG_LINK_IP=proxy.example.test' \
     'TG_LISTEN_FAKETLS_DOMAIN=www.google.com' \
     'TG_OUTBOUND_PROXY=socks5h://127.0.0.1:5330' \
@@ -333,6 +334,7 @@ has_event 'set:capabilities:/etc/capabilities/tg-ws-proxy-rs-transparent-bind.js
 has_env 'TG_TRANSPARENT_PORT=443'
 has_env 'TG_PORT=1443'
 has_env 'TG_SECRET=00112233445566778899aabbccddeeff'
+has_env 'TG_REDACT_SECRETS=true'
 has_env 'TG_LISTEN_FAKETLS_DOMAIN=example.org'
 if has_env 'TG_TRANSPARENT=true'; then
     echo 'FAIL: separate interception port selected standalone mode' >&2

@@ -263,6 +263,9 @@ start_service() {
 	fi
 	if [ "$transparent" -eq 0 ] || [ -n "$transparent_port" ]; then
 		procd_append_param env "TG_SECRET=$secret"
+		# The banner goes to syslog, which LuCI shows; the full links are on
+		# the settings page through --print-links.
+		procd_append_param env "TG_REDACT_SECRETS=true"
 		append_env host TG_HOST 0.0.0.0
 		if [ "$transparent" -eq 0 ] && [ "$socks_enabled" -eq 1 ]; then
 			procd_append_param env TG_SOCKS_ENABLED=true

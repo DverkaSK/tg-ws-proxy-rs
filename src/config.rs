@@ -676,6 +676,16 @@ pub struct Config {
     #[arg(long = "print-links", env = "TG_PRINT_LINKS")]
     pub print_links: bool,
 
+    /// Hide proxy secrets in the startup banner.
+    ///
+    /// The banner then shows each secret and `tg://` link with the secret cut
+    /// down to its first two and last four hex digits.  Meant for services
+    /// whose output lands in a shared log, such as OpenWrt's syslog, which
+    /// LuCI shows to anyone with access to the log page.  `--print-links`
+    /// still prints the full links.
+    #[arg(long = "redact-secrets", env = "TG_REDACT_SECRETS")]
+    pub redact_secrets: bool,
+
     /// Use the default Cloudflare-proxy domain list from the upstream repository.
     ///
     /// When set, the proxy fetches an obfuscated list of working CF proxy
@@ -960,6 +970,33 @@ impl Config {
             .as_deref()
     }
 
+    /// A secret as the startup banner shows it: whole, or with
+    /// `--redact-secrets` only its first two and last four characters.
+    pub fn loggable_secret(&self, secret: &str) -> String {
+        if !self.redact_secrets {
+            return secret.to_string();
+        }
+        redact_secret(secret)
+    }
+
+    /// A connection link as the startup banner shows it: with
+    /// `--redact-secrets` the value of its `secret=` parameter is redacted.
+    pub fn loggable_link(&self, url: &str) -> String {
+        if !self.redact_secrets {
+            return url.to_string();
+        }
+        let Some(start) = url.find("secret=").map(|i| i + "secret=".len()) else {
+            return url.to_string();
+        };
+        let end = url[start..].find('&').map_or(url.len(), |i| start + i);
+        format!(
+            "{}{}{}",
+            &url[..start],
+            redact_secret(&url[start..end]),
+            &url[end..]
+        )
+    }
+
     /// Full secret value for the generated Telegram link.
     pub fn link_secret(&self) -> String {
         self.link_secret_for(self.primary_secret())
@@ -1211,4 +1248,16 @@ fn detect_lan_ip() -> Option<String> {
     }
 
     None
+}
+
+/// Keeps the first two characters (the `dd`/`ee` mode prefix of a link
+/// secret) and the last four, enough to tell secrets apart in a log.
+fn redact_secret(secret: &str) -> String {
+    let chars: Vec<char> = secret.chars().collect();
+    if chars.len() <= 8 {
+        return "*".repeat(chars.len());
+    }
+    let head: String = chars[..2].iter().collect();
+    let tail: String = chars[chars.len() - 4..].iter().collect();
+    format!("{head}...{tail}")
 }

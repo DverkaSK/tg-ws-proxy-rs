@@ -311,7 +311,7 @@ pub async fn run_with_listen(
         let bound = listener.addr();
         info!("{} Telegram listener: {}", listener.name(), bound);
         for link in listener.links(&config) {
-            info!("  {}: {}", link.label, link.url);
+            info!("  {}: {}", link.label, config.loggable_link(&link.url));
         }
         if listener.name() == Socks5::NAME {
             if !bound.ip().is_loopback() {
@@ -363,7 +363,10 @@ pub async fn run_with_listen(
     );
     info!("  Listening on   {}", bound_addr);
     if !config.transparent {
-        info!("  Secret:        {}", config.primary_secret());
+        info!(
+            "  Secret:        {}",
+            config.loggable_secret(config.primary_secret())
+        );
     }
     if config.interception_port().is_some() {
         info!(
@@ -487,11 +490,11 @@ pub async fn run_with_listen(
     if !config.transparent {
         let link_host = config.link_host();
         info!("  Telegram proxy link (use this on all devices):");
-        info!("    {}", tg_link);
+        info!("    {}", config.loggable_link(&tg_link));
         if !extra_links.is_empty() {
             info!("  Additional per-user proxy links:");
             for link in extra_links {
-                info!("    {}", link.url);
+                info!("    {}", config.loggable_link(&link.url));
             }
         }
 

@@ -909,3 +909,32 @@ fn media_h2_is_enabled_by_default_and_can_be_disabled() {
     let config = Config::try_parse_from(["tg-ws-proxy", "--no-h2"]).unwrap();
     assert!(config.no_h2);
 }
+
+#[test]
+fn redact_secrets_hides_secrets_in_banner_text_only() {
+    let secret = "00112233445566778899aabbccddeeff";
+    let link = format!("tg://proxy?server=192.168.1.1&port=1443&secret=dd{secret}");
+
+    let plain = Config::try_parse_from(["tg-ws-proxy", "--secret", secret]).unwrap();
+    assert!(!plain.redact_secrets);
+    assert_eq!(plain.loggable_secret(secret), secret);
+    assert_eq!(plain.loggable_link(&link), link);
+
+    let redacted =
+        Config::try_parse_from(["tg-ws-proxy", "--secret", secret, "--redact-secrets"]).unwrap();
+    assert_eq!(redacted.loggable_secret(secret), "00...eeff");
+    assert_eq!(
+        redacted.loggable_link(&link),
+        "tg://proxy?server=192.168.1.1&port=1443&secret=dd...eeff"
+    );
+    assert_eq!(
+        redacted.loggable_link("tg://proxy?secret=ee0011223344&server=x"),
+        "tg://proxy?secret=ee...3344&server=x"
+    );
+    assert_eq!(
+        redacted.loggable_link("tg://socks?server=x&port=1"),
+        "tg://socks?server=x&port=1"
+    );
+    // The links themselves are unchanged: only the banner text is redacted.
+    assert!(redacted.link_secret().ends_with(secret));
+}
